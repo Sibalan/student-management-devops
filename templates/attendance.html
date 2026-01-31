@@ -1,0 +1,34 @@
+<h2>Attendance</h2>
+<form method="post">
+<input name="student_id" placeholder="Student ID">
+<input type="date" name="date">
+<select name="status">
+<option>Present</option>
+<option>Absent</option>
+</select>
+<button>Add</button>
+</form>
+
+<table border="1">
+<tr><th>ID</th><th>Student</th><th>Date</th><th>Status</th><th>Action</th></tr>
+{% for a in attendance %}
+<tr>
+<td>{{a[0]}}</td>
+<td>{{a[1]}}</td>
+<td>{{a[2]}}</td>
+<form method="post" action="/update_attendance/{{a[0]}}">
+<td>
+<select name="status">
+<option selected>{{a[3]}}</option>
+<option>Present</option>
+<option>Absent</option>
+</select>
+</td>
+<td>
+<button>Update</button>
+<a href="/delete_attendance/{{a[0]}}">Delete</a>
+</td>
+</form>
+</tr>
+{% endfor %}
+</table>

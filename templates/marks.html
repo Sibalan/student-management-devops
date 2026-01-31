@@ -1,0 +1,25 @@
+<h2>Marks</h2>
+<form method="post">
+<input name="student_id">
+<input name="subject">
+<input name="marks">
+<button>Add</button>
+</form>
+
+<table border="1">
+<tr><th>ID</th><th>Student</th><th>Subject</th><th>Marks</th><th>Action</th></tr>
+{% for m in marks %}
+<tr>
+<td>{{m[0]}}</td>
+<td>{{m[1]}}</td>
+<td>{{m[2]}}</td>
+<form method="post" action="/update_marks/{{m[0]}}">
+<td><input name="marks" value="{{m[3]}}"></td>
+<td>
+<button>Update</button>
+<a href="/delete_marks/{{m[0]}}">Delete</a>
+</td>
+</form>
+</tr>
+{% endfor %}
+</table>

@@ -1,0 +1,26 @@
+<h2>Students</h2>
+
+<form method="post">
+<input name="name" placeholder="Name">
+<input name="email" placeholder="Email">
+<input name="course" placeholder="Course">
+<button>Add</button>
+</form>
+
+<table border="1">
+<tr><th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>Actions</th></tr>
+{% for s in students %}
+<tr>
+<td>{{s[0]}}</td>
+<form method="post" action="/update_student/{{s[0]}}">
+<td><input name="name" value="{{s[1]}}"></td>
+<td><input name="email" value="{{s[2]}}"></td>
+<td><input name="course" value="{{s[3]}}"></td>
+<td>
+<button>Update</button>
+<a href="/delete_student/{{s[0]}}">Delete</a>
+</td>
+</form>
+</tr>
+{% endfor %}
+</table>

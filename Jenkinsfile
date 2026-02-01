@@ -6,7 +6,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git branch: 'main',
-                    url: 'https://github.com/krishnakanth2707/student-management-devops.git'
+                    url: 'url: 'https://github.com/sivabalan/student-management-devops.git'
             }
         }
 

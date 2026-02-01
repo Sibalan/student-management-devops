@@ -3,12 +3,6 @@ pipeline {
 
     stages {
 
-        stage('Checkout Code') {
-            steps {
-                git 'https://github.com/Sibalan/student-management-devops.git'
-            }
-        }
-
         stage('Build Docker Image') {
             steps {
                 sh '''

@@ -4,15 +4,19 @@ from flask_mysqldb import MySQL
 app = Flask(__name__)
 
 # ---------------- MYSQL CONFIG ----------------
-app.config['MYSQL_HOST'] = 'localhost'
+# MySQL is running on HOST machine (NOT in Docker)
+app.config['MYSQL_HOST'] = '127.0.0.1'
 app.config['MYSQL_USER'] = 'root'
-app.config['MYSQL_PASSWORD'] = 'root123'   # change if needed
+app.config['MYSQL_PASSWORD'] = 'root123'
 app.config['MYSQL_DB'] = 'student_mgmt_final'
+app.config['MYSQL_PORT'] = 3306
+app.config['MYSQL_UNIX_SOCKET'] = None
+
 
 mysql = MySQL(app)
 
-# ---------------- CONSTANT SUBJECTS ----------------
-SUBJECTS = ["devops", "full stack", "deep learning"]
+# ---------------- SUBJECTS ----------------
+SUBJECTS = ["DevOps", "Full Stack", "Deep Learning"]
 
 # ---------------- GRADE LOGIC ----------------
 def calculate_grade(marks):
@@ -33,34 +37,30 @@ def ensure_subject_rows(student_id):
     cur = mysql.connection.cursor()
 
     for subject in SUBJECTS:
-        # Marks
-        cur.execute(
-            "SELECT id FROM marks WHERE student_id=%s AND subject=%s",
-            (student_id, subject)
-        )
-        if not cur.fetchone():
-            cur.execute(
-                "INSERT INTO marks (student_id, subject, marks, grade) "
-                "VALUES (%s,%s,0,'Fail')",
-                (student_id, subject)
-            )
-
-        # Attendance
         cur.execute(
             "SELECT id FROM attendance WHERE student_id=%s AND subject=%s",
             (student_id, subject)
         )
         if not cur.fetchone():
             cur.execute(
-                "INSERT INTO attendance (student_id, subject, status) "
-                "VALUES (%s,%s,'Absent')",
+                "INSERT INTO attendance (student_id, subject, status) VALUES (%s,%s,'Absent')",
+                (student_id, subject)
+            )
+
+        cur.execute(
+            "SELECT id FROM marks WHERE student_id=%s AND subject=%s",
+            (student_id, subject)
+        )
+        if not cur.fetchone():
+            cur.execute(
+                "INSERT INTO marks (student_id, subject, marks, grade) VALUES (%s,%s,0,'Fail')",
                 (student_id, subject)
             )
 
     mysql.connection.commit()
     cur.close()
 
-# ---------------- NAVBAR STUDENT LIST ----------------
+# ---------------- NAVBAR STUDENTS ----------------
 @app.context_processor
 def inject_students():
     cur = mysql.connection.cursor()
@@ -77,39 +77,30 @@ def inject_students():
 def students():
     cur = mysql.connection.cursor()
 
-    # CREATE
     if request.method == "POST":
         cur.execute(
             "INSERT INTO students (name, email, course) VALUES (%s,%s,%s)",
-            (request.form["name"],
-             request.form["email"],
-             request.form["course"])
+            (request.form["name"], request.form["email"], request.form["course"])
         )
         mysql.connection.commit()
 
-    # READ
     cur.execute("SELECT * FROM students")
     students = cur.fetchall()
     cur.close()
 
     return render_template("students.html", students=students)
 
-# UPDATE STUDENT
 @app.route("/update_student/<int:student_id>", methods=["POST"])
 def update_student(student_id):
     cur = mysql.connection.cursor()
     cur.execute(
         "UPDATE students SET name=%s, email=%s, course=%s WHERE id=%s",
-        (request.form["name"],
-         request.form["email"],
-         request.form["course"],
-         student_id)
+        (request.form["name"], request.form["email"], request.form["course"], student_id)
     )
     mysql.connection.commit()
     cur.close()
     return redirect("/students")
 
-# DELETE STUDENT
 @app.route("/delete_student/<int:student_id>")
 def delete_student(student_id):
     cur = mysql.connection.cursor()
@@ -119,53 +110,31 @@ def delete_student(student_id):
     return redirect("/students")
 
 # ====================================================
-# ATTENDANCE CRUD
+# ATTENDANCE
 # ====================================================
 @app.route("/attendance/<int:student_id>", methods=["GET", "POST"])
 def attendance(student_id):
     ensure_subject_rows(student_id)
     cur = mysql.connection.cursor()
 
-    # UPDATE
     if request.method == "POST":
         cur.execute(
-            "UPDATE attendance SET status=%s "
-            "WHERE student_id=%s AND subject=%s",
-            (request.form["status"],
-             student_id,
-             request.form["subject"])
+            "UPDATE attendance SET status=%s WHERE student_id=%s AND subject=%s",
+            (request.form["status"], student_id, request.form["subject"])
         )
         mysql.connection.commit()
 
-    # READ
     cur.execute(
-        "SELECT subject, status FROM attendance "
-        "WHERE student_id=%s ORDER BY subject",
+        "SELECT subject, status FROM attendance WHERE student_id=%s ORDER BY subject",
         (student_id,)
     )
     attendance_data = cur.fetchall()
     cur.close()
 
-    return render_template(
-        "attendance.html",
-        student_id=student_id,
-        attendance=attendance_data
-    )
-
-# DELETE ATTENDANCE
-@app.route("/delete_attendance/<int:student_id>/<subject>")
-def delete_attendance(student_id, subject):
-    cur = mysql.connection.cursor()
-    cur.execute(
-        "DELETE FROM attendance WHERE student_id=%s AND subject=%s",
-        (student_id, subject)
-    )
-    mysql.connection.commit()
-    cur.close()
-    return redirect(url_for("attendance", student_id=student_id))
+    return render_template("attendance.html", student_id=student_id, attendance=attendance_data)
 
 # ====================================================
-# MARKS CRUD (ATTENDANCE CONTROLLED)
+# MARKS
 # ====================================================
 @app.route("/marks/<int:student_id>", methods=["GET", "POST"])
 def marks(student_id):
@@ -173,70 +142,34 @@ def marks(student_id):
     cur = mysql.connection.cursor()
     alert_message = None
 
-    # CREATE / UPDATE
     if request.method == "POST":
         subject = request.form["subject"]
-        marks_val = request.form["marks"]
+        marks_val = int(request.form["marks"])
 
-        # Check attendance
         cur.execute(
-            "SELECT status FROM attendance "
-            "WHERE student_id=%s AND subject=%s",
+            "SELECT status FROM attendance WHERE student_id=%s AND subject=%s",
             (student_id, subject)
         )
         status = cur.fetchone()
 
         if status and status[0] == "Absent":
-            alert_message = (
-                f"Marks cannot be updated. Student is ABSENT for {subject.upper()}."
-            )
+            alert_message = f"Cannot update marks. Student is ABSENT for {subject}."
         else:
             grade = calculate_grade(marks_val)
             cur.execute(
-                "UPDATE marks SET marks=%s, grade=%s "
-                "WHERE student_id=%s AND subject=%s",
+                "UPDATE marks SET marks=%s, grade=%s WHERE student_id=%s AND subject=%s",
                 (marks_val, grade, student_id, subject)
             )
             mysql.connection.commit()
 
-    # READ
     cur.execute(
-        "SELECT subject, marks, grade FROM marks "
-        "WHERE student_id=%s ORDER BY subject",
+        "SELECT subject, marks, grade FROM marks WHERE student_id=%s ORDER BY subject",
         (student_id,)
     )
     marks_data = cur.fetchall()
     cur.close()
 
-    return render_template(
-        "marks.html",
-        student_id=student_id,
-        marks=marks_data,
-        alert_message=alert_message
-    )
-
-# DELETE MARKS
-@app.route("/delete_marks/<int:student_id>/<subject>")
-def delete_marks(student_id, subject):
-    cur = mysql.connection.cursor()
-
-    # Check attendance before delete
-    cur.execute(
-        "SELECT status FROM attendance "
-        "WHERE student_id=%s AND subject=%s",
-        (student_id, subject)
-    )
-    status = cur.fetchone()
-
-    if status and status[0] == "Present":
-        cur.execute(
-            "DELETE FROM marks WHERE student_id=%s AND subject=%s",
-            (student_id, subject)
-        )
-        mysql.connection.commit()
-
-    cur.close()
-    return redirect(url_for("marks", student_id=student_id))
+    return render_template("marks.html", student_id=student_id, marks=marks_data, alert_message=alert_message)
 
 # ====================================================
 # REPORT
@@ -245,51 +178,35 @@ def delete_marks(student_id, subject):
 def report(student_id):
     cur = mysql.connection.cursor()
 
-    # Student info
-    cur.execute("SELECT * FROM students WHERE id=%s", (student_id,))
+    cur.execute("SELECT id, name, email, course FROM students WHERE id=%s", (student_id,))
     student = cur.fetchone()
 
-    # Marks
     cur.execute(
-        "SELECT subject, marks, grade FROM marks "
-        "WHERE student_id=%s ORDER BY subject",
+        "SELECT subject, marks, grade FROM marks WHERE student_id=%s ORDER BY subject",
         (student_id,)
     )
-    marks = cur.fetchall()
+    marks_data = cur.fetchall()
 
-    # Total & grade
-    cur.execute(
-        "SELECT SUM(marks), AVG(marks) FROM marks WHERE student_id=%s",
-        (student_id,)
-    )
+    cur.execute("SELECT SUM(marks), AVG(marks) FROM marks WHERE student_id=%s", (student_id,))
     total, avg = cur.fetchone()
     total = total or 0
     overall_grade = calculate_grade(avg or 0)
 
-    # Attendance percentage
     attendance_percent = {}
     for subject in SUBJECTS:
         cur.execute(
-            """
-            SELECT
-              SUM(CASE WHEN status='Present' THEN 1 ELSE 0 END),
-              COUNT(*)
-            FROM attendance
-            WHERE student_id=%s AND subject=%s
-            """,
+            "SELECT status FROM attendance WHERE student_id=%s AND subject=%s",
             (student_id, subject)
         )
-        present, total_days = cur.fetchone()
-        attendance_percent[subject] = (
-            int((present / total_days) * 100) if total_days else 0
-        )
+        status = cur.fetchone()
+        attendance_percent[subject] = 100 if status and status[0] == "Present" else 0
 
     cur.close()
 
     return render_template(
         "report.html",
         student=student,
-        marks=marks,
+        marks=marks_data,
         total=total,
         overall_grade=overall_grade,
         attendance_percent=attendance_percent

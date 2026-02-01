@@ -5,8 +5,7 @@ pipeline {
 
         stage('Checkout Code') {
             steps {
-                git branch: 'main',
-                    url: 'url: 'https://github.com/sivabalan/student-management-devops.git'
+                git 'https://github.com/Sibalan/student-management-devops.git'
             }
         }
 
@@ -48,3 +47,4 @@ pipeline {
         }
     }
 }
+

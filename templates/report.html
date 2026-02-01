@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Final Report</h3>
+
+<p><b>Student Name:</b> {{student[1]}}</p>
+
+<table class="table table-bordered text-center">
+<tr><th>Subject</th><th>Marks</th><th>Grade</th><th>Attendance %</th></tr>
+{% for m in marks %}
+<tr>
+<td>{{m[0]}}</td>
+<td>{{m[1]}}</td>
+<td>{{m[2]}}</td>
+<td>{{attendance_percent[m[0]]}}%</td>
+</tr>
+{% endfor %}
+</table>
+
+<h5>Total Marks: {{total}}</h5>
+<h5>Overall Grade: {{overall_grade}}</h5>
+
+{% endblock %}

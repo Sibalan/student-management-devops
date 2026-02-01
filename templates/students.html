@@ -1,26 +1,114 @@
-<h2>Students</h2>
+{% extends "base.html" %}
+{% block content %}
 
-<form method="post">
-<input name="name" placeholder="Name">
-<input name="email" placeholder="Email">
-<input name="course" placeholder="Course">
-<button>Add</button>
-</form>
+<div class="container mt-4">
 
-<table border="1">
-<tr><th>ID</th><th>Name</th><th>Email</th><th>Course</th><th>Actions</th></tr>
-{% for s in students %}
-<tr>
-<td>{{s[0]}}</td>
-<form method="post" action="/update_student/{{s[0]}}">
-<td><input name="name" value="{{s[1]}}"></td>
-<td><input name="email" value="{{s[2]}}"></td>
-<td><input name="course" value="{{s[3]}}"></td>
-<td>
-<button>Update</button>
-<a href="/delete_student/{{s[0]}}">Delete</a>
-</td>
-</form>
-</tr>
-{% endfor %}
-</table>
+  <div class="card shadow">
+    <div class="card-header bg-primary text-white">
+      <h4 class="mb-0">Student Management</h4>
+    </div>
+
+    <div class="card-body">
+
+      <!-- ADD STUDENT FORM -->
+      <form method="post" class="row g-3 mb-4">
+        <div class="col-md-4">
+          <input type="text"
+                 name="name"
+                 class="form-control"
+                 placeholder="Student Name"
+                 required>
+        </div>
+
+        <div class="col-md-4">
+          <input type="email"
+                 name="email"
+                 class="form-control"
+                 placeholder="Email"
+                 required>
+        </div>
+
+        <div class="col-md-4">
+          <input type="text"
+                 name="course"
+                 class="form-control"
+                 placeholder="Course"
+                 required>
+        </div>
+
+        <div class="col-md-12">
+          <button class="btn btn-success w-100">
+            ➕ Add Student
+          </button>
+        </div>
+      </form>
+
+      <!-- STUDENTS TABLE -->
+      <table class="table table-bordered text-center align-middle">
+        <thead class="table-dark">
+          <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Course</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {% for s in students %}
+          <tr>
+            <!-- UPDATE STUDENT -->
+            <form method="post" action="/update_student/{{ s[0] }}">
+              <td>{{ s[0] }}</td>
+
+              <td>
+                <input type="text"
+                       name="name"
+                       value="{{ s[1] }}"
+                       class="form-control"
+                       required>
+              </td>
+
+              <td>
+                <input type="email"
+                       name="email"
+                       value="{{ s[2] }}"
+                       class="form-control"
+                       required>
+              </td>
+
+              <td>
+                <input type="text"
+                       name="course"
+                       value="{{ s[3] }}"
+                       class="form-control"
+                       required>
+              </td>
+
+              <td>
+                <!-- UPDATE & DELETE -->
+                <button class="btn btn-warning btn-sm mb-1">
+                  Update
+                </button>
+
+                <a href="/delete_student/{{ s[0] }}"
+                   class="btn btn-danger btn-sm mb-1"
+                   onclick="return confirm('Delete this student?');">
+                  Delete
+                </a>
+
+                
+              </td>
+            </form>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+    </div>
+  </div>
+
+</div>
+
+{% endblock %}

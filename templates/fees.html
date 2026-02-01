@@ -1,34 +1,41 @@
-<h2>Fees</h2>
-<form method="post">
-<input name="student_id">
-<input name="amount">
-<select name="status">
-<option>Paid</option>
-<option>Pending</option>
-</select>
-<button>Add</button>
+{% extends "base.html" %}
+{% block content %}
+<h3>Fees</h3>
+
+<form method="post" class="row g-2 mb-3">
+  <div class="col-md-4"><input class="form-control" name="student_id" placeholder="Student ID"></div>
+  <div class="col-md-4"><input class="form-control" name="amount" placeholder="Amount"></div>
+  <div class="col-md-4">
+    <select class="form-control" name="status">
+      <option>Paid</option>
+      <option>Pending</option>
+    </select>
+  </div>
+  <div class="col-md-12 mt-2"><button class="btn btn-success w-100">Add</button></div>
 </form>
 
-<table border="1">
+<table class="table table-bordered">
 <tr><th>ID</th><th>Student</th><th>Amount</th><th>Status</th><th>Action</th></tr>
 {% for f in fees %}
 <tr>
-<td>{{f[0]}}</td>
-<td>{{f[1]}}</td>
-<td>{{f[2]}}</td>
 <form method="post" action="/update_fees/{{f[0]}}">
+<td>{{f[0]}}</td>
+<td>{{f[1]}} - {{f[2]}}</td>
+<td>{{f[3]}}</td>
 <td>
-<select name="status">
-<option selected>{{f[3]}}</option>
+<select class="form-control" name="status">
+<option selected>{{f[4]}}</option>
 <option>Paid</option>
 <option>Pending</option>
 </select>
 </td>
 <td>
-<button>Update</button>
-<a href="/delete_fees/{{f[0]}}">Delete</a>
+<button class="btn btn-warning btn-sm">Update</button>
+<a href="/delete_fees/{{f[0]}}" class="btn btn-danger btn-sm">Delete</a>
 </td>
 </form>
 </tr>
 {% endfor %}
 </table>
+{% endblock %}
+                                                                 

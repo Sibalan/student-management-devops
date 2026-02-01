@@ -1,25 +1,71 @@
-<h2>Marks</h2>
-<form method="post">
-<input name="student_id">
-<input name="subject">
-<input name="marks">
-<button>Add</button>
-</form>
+{% extends "base.html" %}
+{% block content %}
 
-<table border="1">
-<tr><th>ID</th><th>Student</th><th>Subject</th><th>Marks</th><th>Action</th></tr>
-{% for m in marks %}
-<tr>
-<td>{{m[0]}}</td>
-<td>{{m[1]}}</td>
-<td>{{m[2]}}</td>
-<form method="post" action="/update_marks/{{m[0]}}">
-<td><input name="marks" value="{{m[3]}}"></td>
-<td>
-<button>Update</button>
-<a href="/delete_marks/{{m[0]}}">Delete</a>
-</td>
-</form>
-</tr>
-{% endfor %}
-</table>
+<div class="card shadow">
+  <div class="card-header bg-warning">
+    <h4>Marks – Student ID {{ student_id }}</h4>
+  </div>
+
+  <div class="card-body">
+
+    {% if alert_message %}
+      <div class="alert alert-danger text-center">
+        {{ alert_message }}
+      </div>
+    {% endif %}
+
+    <table class="table table-bordered text-center align-middle">
+      <thead class="table-dark">
+        <tr>
+          <th>Subject</th>
+          <th>Marks</th>
+          <th>Grade</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        {% for subject, marks, grade in marks %}
+        <tr>
+          <!-- UPDATE FORM -->
+          <form method="post">
+            <td>{{ subject }}</td>
+
+            <td>
+              <input type="number"
+                     name="marks"
+                     value="{{ marks }}"
+                     min="0"
+                     max="100"
+                     class="form-control"
+                     required>
+              <input type="hidden" name="subject" value="{{ subject }}">
+            </td>
+
+            <td>{{ grade }}</td>
+
+            <td>
+              <button class="btn btn-warning btn-sm mb-1">
+                Update
+              </button>
+
+              <a href="/delete_marks/{{ student_id }}/{{ subject }}"
+                 class="btn btn-danger btn-sm"
+                 onclick="return confirm('Delete marks for {{ subject }}?');">
+                Delete
+              </a>
+            </td>
+          </form>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <a href="/students" class="btn btn-secondary mt-3">
+      Back to Students
+    </a>
+
+  </div>
+</div>
+
+{% endblock %}
